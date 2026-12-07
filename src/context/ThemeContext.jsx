@@ -10,7 +10,8 @@ export function ThemeProvider({ children }) {
 
   // Put the theme on the <html> element: the CSS variables do the rest.
   useEffect(function () {
-    if (theme === 'dark') document.documentElement.setAttribute('data-theme', 'dark');
+    if (theme === 'dark')
+       document.documentElement.setAttribute('data-theme', 'dark');
     else document.documentElement.removeAttribute('data-theme');
   }, [theme]);
 
@@ -20,7 +21,8 @@ export function ThemeProvider({ children }) {
     setTheme(next);
   }
 
-  return <ThemeContext.Provider value={{ theme, toggleTheme }}>{children}</ThemeContext.Provider>;
+  return <ThemeContext.Provider value={{ theme, toggleTheme }}>
+    {children}</ThemeContext.Provider>;
 }
 
 export function useTheme() {
