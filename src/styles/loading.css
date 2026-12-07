@@ -1,0 +1,72 @@
+/* Loading screen — scoped to .loading-page so it cannot affect the other pages. */
+
+.loading-page {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--white);
+  color: var(--ink);
+  line-height: normal;
+}
+
+.loading-page .theme-toggle {
+  position: fixed;
+  top: 20px;
+  right: 20px;
+}
+
+.loading-page .loader-wrap {
+  text-align: center;
+  padding: 0 32px;
+}
+
+.loading-page .logo {
+  font-family: 'Cormorant Garamond', serif;
+  font-size: 2.2rem;
+  font-weight: 600;
+  color: var(--red-deep);
+  margin-bottom: 10px;
+}
+
+.loading-page .logo span {
+  color: var(--rose);
+}
+
+.loading-page .eyebrow {
+  font-size: .78rem;
+  letter-spacing: 3px;
+  text-transform: uppercase;
+  color: var(--rose);
+  margin-bottom: 44px;
+}
+
+.loading-page .bar-track {
+  width: 280px;
+  max-width: 60vw;
+  height: 4px;
+  background: var(--blush);
+  border-radius: 4px;
+  overflow: hidden;
+  margin: 0 auto;
+}
+
+.loading-page .bar-fill {
+  height: 100%;
+  width: 0%;
+  background: linear-gradient(90deg, var(--rose), var(--red));
+  border-radius: 4px;
+  animation: fw-fill 5s linear forwards;
+}
+
+@keyframes fw-fill {
+  0% { width: 0%; }
+  100% { width: 100%; }
+}
+
+.loading-page .percent {
+  margin-top: 16px;
+  font-size: .8rem;
+  letter-spacing: 1px;
+  color: #9b8a8d;
+}
