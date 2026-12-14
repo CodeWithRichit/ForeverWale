@@ -1,10 +1,15 @@
 import { useState } from 'react';
 import PageHero from '../components/PageHero';
 import Alert from '../components/Alert';
-import { load, save } from '../lib/storage';
 import { useTitle } from '../lib/useTitle';
 
 const EMPTY = { name: '', email: '', subject: '', message: '' };
+
+// EmailJS REST API endpoint (we send a POST request to this address)
+const EMAILJS_URL = 'https://api.emailjs.com/api/v1.0/email/send';
+
+// Simple email pattern: something@something.something (no spaces)
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 const INFO = [
   { icon: '☏', title: 'Phone', text: '+91 98765 43210' },
@@ -12,36 +17,89 @@ const INFO = [
   { icon: '⚑', title: 'Address', text: 'SCO 42, Sector 17, Chandigarh, India' }
 ];
 
+// Checks the form and returns an error text, or '' when everything is fine.
+// trim() removes spaces, so a field with only spaces counts as empty.
+function validateForm(form) {
+  const name = form.name.trim();
+  const email = form.email.trim();
+  const subject = form.subject.trim();
+  const message = form.message.trim();
+
+  if (!name || !email || !subject || !message) return 'Please fill in all the fields.';
+  if (!EMAIL_PATTERN.test(email)) return 'Please enter a valid email address.';
+  if (message.length < 10) return 'Please write a little more (at least 10 characters).';
+  return '';
+}
+
 export default function Contact() {
   useTitle('Contact Us — ForeverWale');
-  const [form, setForm] = useState(EMPTY);
-  const [message, setMessage] = useState(null);
+  const [form, setForm] = useState(EMPTY);          // what the user has typed (controlled inputs)
+  const [alertMessage, setAlertMessage] = useState(null); // { text, type } shown in the Alert box
+  const [isSending, setIsSending] = useState(false); // true while the request is in progress
 
   function change(event) {
     setForm({ ...form, [event.target.name]: event.target.value });
   }
 
-  function handleSubmit(event) {
+  // async function: lets us use "await" to wait for the network request
+  async function handleSubmit(event) {
     event.preventDefault();
+    if (isSending) return; // ignore a second click while a request is running
 
-    const text = form.message.trim();
-    if (text.length < 10) {
-      return setMessage({ text: 'Please write a little more (at least 10 characters).', type: 'error' });
+    // 1. Validation
+    const problem = validateForm(form);
+    if (problem) {
+      return setAlertMessage({ text: problem, type: 'error' });
     }
 
-    // Keep the message in the browser (a real site would e-mail it or store it on a server)
-    const messages = load('fw-messages', []);
-    messages.push({
-      name: form.name.trim(),
-      email: form.email.trim(),
-      subject: form.subject.trim(),
-      message: text,
-      date: new Date().toLocaleString()
-    });
-    save('fw-messages', messages);
+    // 2. Read the EmailJS settings from the .env file
+    const serviceId = import.meta.env.VITE_EMAILJS_SERVICE_ID;
+    const templateId = import.meta.env.VITE_EMAILJS_TEMPLATE_ID;
+    const publicKey = import.meta.env.VITE_EMAILJS_PUBLIC_KEY;
 
-    setForm(EMPTY);
-    setMessage({ text: 'Thank you! We will reply within 24 hours.', type: 'success' });
+    if (!serviceId || !templateId || !publicKey) {
+      console.error('EmailJS settings are missing. Check your .env file.');
+      return setAlertMessage({ text: 'Failed to send message. Please try again.', type: 'error' });
+    }
+
+    // 3. Send the email
+    setIsSending(true);
+    setAlertMessage(null);
+
+    try {
+      // fetch() returns a Promise; "await" waits until the server replies.
+      const response = await fetch(EMAILJS_URL, {
+        method: 'POST', // POST = we are sending data to the server
+        headers: { 'Content-Type': 'application/json' }, // the body is JSON text
+        // JSON.stringify() converts the JavaScript object into a JSON string
+        body: JSON.stringify({
+          service_id: serviceId,
+          template_id: templateId,
+          user_id: publicKey, // EmailJS calls the public key "user_id" in the REST API
+          template_params: {
+            from_name: form.name.trim(),
+            from_email: form.email.trim(),
+            subject: form.subject.trim(),
+            message: form.message.trim()
+          }
+        })
+      });
+
+      // response.ok is true only for status codes 200-299
+      if (!response.ok) {
+        throw new Error('EmailJS replied with status ' + response.status);
+      }
+
+      setForm(EMPTY); // clear the form
+      setAlertMessage({ text: 'Message sent successfully!', type: 'success' });
+    } catch (error) {
+      // Runs for network problems and for the error thrown above
+      console.error('Sending the message failed:', error);
+      setAlertMessage({ text: 'Failed to send message. Please try again.', type: 'error' });
+    } finally {
+      // Runs always (success or failure): enable the button again
+      setIsSending(false);
+    }
   }
 
   return (
@@ -53,8 +111,9 @@ export default function Contact() {
         <div className="wrap">
           <div className="contact-layout">
             <div className="panel">
-              <Alert message={message} />
-              <form onSubmit={handleSubmit}>
+              <Alert message={alertMessage} />
+              {/* noValidate: our own validation shows the messages instead of the browser's pop-ups */}
+              <form onSubmit={handleSubmit} noValidate>
                 <div className="form-grid cols-2">
                   <div className="field">
                     <label htmlFor="c-name">Name</label>
@@ -74,7 +133,9 @@ export default function Contact() {
                   </div>
                 </div>
                 <div className="form-actions">
-                  <button type="submit" className="btn btn-solid">Send message</button>
+                  <button type="submit" className="btn btn-solid" disabled={isSending}>
+                    {isSending ? 'Sending...' : 'Send message'}
+                  </button>
                 </div>
               </form>
             </div>
