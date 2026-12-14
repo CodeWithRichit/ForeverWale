@@ -93,8 +93,24 @@ export default function Contact() {
                   );
                 })}
               </div>
-              <div className="map-placeholder" aria-label="Map placeholder">
-                <span>📍 Google Map placeholder — embed your location here</span>
+              <div
+                className="map-placeholder"
+                style={{
+                  padding: 0,
+                  overflow: 'hidden',
+                  height: '300px'
+                }}
+              >
+                <iframe
+                  title="ForeverWale Office Location"
+                  src="https://maps.google.com/maps?q=Sector%2017%20Chandigarh%20India&t=&z=15&ie=UTF8&iwloc=&output=embed"
+                  width="100%"
+                  height="100%"
+                  style={{ border: 0 }}
+                  allowFullScreen
+                  loading="lazy"
+                  referrerPolicy="no-referrer-when-downgrade"
+                />
               </div>
             </div>
           </div>
